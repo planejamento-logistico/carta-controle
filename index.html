@@ -161,10 +161,13 @@ textarea::placeholder{color:#9AA2B4}
 .u-bar span{font-weight:900;color:var(--navy);font-variant-numeric:tabular-nums}
 
 /* unidades */
-.unitbar{max-width:1192px;margin:12px auto 0;display:flex;align-items:center;justify-content:space-between;gap:12px 18px;flex-wrap:wrap;padding:0 2px}
-.ub-head{display:flex;flex-direction:column;gap:3px}
+.unitbar{max-width:1192px;margin:12px auto 0;padding:0 2px;display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-areas:"label pills" "status status";align-items:center;gap:8px 18px}
+.ub-label{grid-area:label}
+#unitPills{grid-area:pills;justify-self:end}
+.ub-status{grid-area:status;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ub-label{font-family:var(--display);font-size:24px;line-height:1;color:var(--navy)}
-.ub-status{font-size:12.5px;color:var(--mut);display:flex;align-items:center;gap:7px}
+.ub-status{font-size:12.5px;color:var(--mut);display:block}
+.ub-status .dot{margin-right:7px;vertical-align:1px}
 .ub-status .dot,.u-pill .dot{width:8px;height:8px;border-radius:50%;background:var(--good);display:inline-block;flex:none}
 .ub-status .dot.off{background:#C3C9D6}
 .u-pills{display:flex;gap:4px;background:#E6E9F1;border-radius:12px;padding:4px;overflow-x:auto;scrollbar-width:none;max-width:100%}
@@ -216,7 +219,7 @@ tr.done td{background:#F7FCF9}
 .footer{display:flex;justify-content:center;align-items:center;gap:10px;color:var(--mut);font-size:12.5px;margin-top:10px}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 @media(max-width:1100px){.tiles{grid-template-columns:repeat(3,1fr)}.fleet,.imports,.grid2,.lacunas{grid-template-columns:1fr}}
-@media(max-width:720px){.top-inner{padding:14px 16px}.brand h1{font-size:30px}.stamp,.logo-chip{display:none}.nav{margin:12px 12px 0;justify-content:flex-start}.unitbar{margin:12px 12px 0}.wrap{padding:18px 12px 40px}.page-head h2{font-size:32px}.tiles{grid-template-columns:1fr 1fr}.card{padding:16px}.barrow{grid-template-columns:120px 1fr 70px}.fld{flex:1 1 100%}.fld input,.fld select{width:100%}}
+@media(max-width:720px){.top-inner{padding:14px 16px}.brand h1{font-size:30px}.stamp,.logo-chip{display:none}.nav{margin:12px 12px 0;justify-content:flex-start}.unitbar{margin:12px 12px 0;grid-template-columns:1fr;grid-template-areas:"label" "pills" "status"}#unitPills{justify-self:stretch}.wrap{padding:18px 12px 40px}.page-head h2{font-size:32px}.tiles{grid-template-columns:1fr 1fr}.card{padding:16px}.barrow{grid-template-columns:120px 1fr 70px}.fld{flex:1 1 100%}.fld input,.fld select{width:100%}}
 </style>
 </head>
 <body>
@@ -234,8 +237,9 @@ tr.done td{background:#F7FCF9}
  <button class="tab" type="button" data-tab="importacao">📥 Importação</button>
 </nav>
 <section class="unitbar" aria-label="Unidade">
- <div class="ub-head"><span class="ub-label">Unidade</span><div class="ub-status" id="unitStatus"></div></div>
+ <span class="ub-label">Unidade</span>
  <div class="u-pills" id="unitPills"></div>
+ <div class="ub-status" id="unitStatus"></div>
 </section>
 
 <main class="wrap">
@@ -381,7 +385,7 @@ tr.done td{background:#F7FCF9}
 const META=95, CUT_FIXED=6*60+20, CUT_FREIGHT=8*60+30;
 const C={ink:'#26337F',mut:'#6B7385',line:'#E3E7F0',grid:'#EEF1F6',good:'#1E9E6A',bad:'#D9452F',blue:'#3567D6',fre:'#7B5CD6',ac:'#F5C13D',goodBg:'#EEF8F3',badBg:'#FDF1EE'};
 const FD='Bebas Neue,Oswald,Arial Narrow,Impact,sans-serif', FM='Nunito,Segoe UI,Arial,sans-serif';
-const APP_VERSION='23.1',APP_PUB='14/12/2026 17:37';
+const APP_VERSION='23.2',APP_PUB='14/12/2026 17:43';
 /* atualização automática: compara com a versão publicada no GitHub */
 async function checkVersion(auto){if(!/^https?:/.test(location.protocol))return;try{const r=await fetch('version.json?ts='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();if(!j.v||j.v===APP_VERSION)return;
  const tried=sessionStorage.getItem('cc-upd');if(auto&&tried!==j.v){sessionStorage.setItem('cc-upd',j.v);location.replace(location.pathname+'?v='+encodeURIComponent(j.v));return}
@@ -442,7 +446,7 @@ function renderUnitBar(){$('#unitPills').innerHTML=[...UNITS,CONS].map(u=>{const
  const ds=records.map(r=>isoDate(r.route)).filter(Boolean).sort(),st=store[curUnit];
  $('#unitStatus').innerHTML=isCons()?`<i class="dot ${records.length?'':'off'}"></i>${UNITS.filter(u=>unitRecs[u]?.length).length} de ${UNITS.length} unidades com bases importadas${records.length?` · ${records.length} mapas · ${brDate(ds[0])} a ${brDate(ds[ds.length-1])}`:''}`
   :records.length?`<i class="dot"></i>Salvo neste navegador · ${records.length} mapas · ${brDate(ds[0])} a ${brDate(ds[ds.length-1])}${st?.at?' · importado em '+new Date(st.at).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'}):''}`
-  :`<i class="dot off"></i>${st?.A||st?.B?'Falta importar '+(st.A?'a 03.11.49.02':'a 03.11.20'):'Nenhuma base importada para '+curUnit}`}
+  :`<i class="dot off"></i>${st?.A||st?.B?'Falta importar '+(st.A?'a 03.11.49.02':'a 03.11.20'):'Sem bases importadas · importe a 03.11.20 e a 03.11.49.02 na aba Importação'}`}
 function renderImportStatus(){const st=store[curUnit]||{};const fmt=(f,n,at)=>f?`✓ ${f} · ${n} linhas úteis${at?' · '+new Date(at).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'}):''}`:'Nenhum arquivo importado';
  [['A','fileA','atA'],['B','fileB','atB']].forEach(([w,f,at])=>{const el=$('#status'+w);el.textContent=fmt(st[f],(st[w]||[]).length,st[at]);el.className='stat'+(st[f]?' file-ok':'')});
  $('#importUnit').textContent=curUnit;$('#importHint').classList.toggle('hidden',isCons());$('#importForm').classList.toggle('hidden',isCons());$('#importCons').classList.toggle('hidden',!isCons());$('#clearBtn').classList.toggle('hidden',isCons());
